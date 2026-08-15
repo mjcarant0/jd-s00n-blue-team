@@ -1,33 +1,61 @@
 require("dotenv").config();
 const express = require("express");
-const fs = require("fs");
 const path = require("path");
-const { PORT, APP_NAME } = require("./config/appConfig");
+const { PORT, APP_NAME, PUBLIC_ORIGIN } = require("./config/appConfig");
 const { sessionMiddleware } = require("./middleware/session");
 const store = require("./store");
 const apiRoutes = require("./routes/apiRoutes");
 const webRoutes = require("./routes/webRoutes");
 
-(function plantSecretFile() {
-  const secret = process.env.FLAG4;
-  if (!secret) return;
-  try {
-    const secretPath = path.join(__dirname, "..", "secret.txt");
-    fs.writeFileSync(secretPath, `${secret}\n`, "utf8");
-  } catch (err) {
-    console.error("startup:", err.message);
-  }
-})();
-
 store.initStore();
 
 const app = express();
+// Do not trust X-Forwarded-For from Internet clients: it would let attackers
+// choose their own rate-limit identity. Configure a verified reverse proxy
+// outside this process if real client-IP limits are required.
+app.set("trust proxy", false);
+app.disable("x-powered-by");
+const requests = new Map();
+setInterval(() => {
+  const cutoff = Date.now() - 60_000;
+  for (const [key, value] of requests) if (value.started < cutoff) requests.delete(key);
+}, 60_000).unref();
+app.use((req, res, next) => {
+  const key = `${req.socket.remoteAddress || "unknown"}:${req.path}`;
+  const now = Date.now();
+  const record = requests.get(key) || { count: 0, started: now };
+  if (now - record.started > 60_000) Object.assign(record, { count: 0, started: now });
+  record.count += 1;
+  requests.set(key, record);
+  if (record.count > 120 || ((req.path === "/login" || req.path === "/api/auth/login") && record.count > 10)) {
+    return res.status(429).send("Too many requests");
+  }
+  next();
+});
+app.use((req, res, next) => {
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("X-Frame-Options", "DENY");
+  res.setHeader("Referrer-Policy", "same-origin");
+  res.setHeader("Content-Security-Policy", "default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; frame-src 'self'; base-uri 'self'; object-src 'none'");
+  if (req.method === "POST" && req.path !== "/__gm/verify") {
+    const origin = req.get("origin");
+    const expectedOrigin = PUBLIC_ORIGIN || `${req.protocol}://${req.get("host")}`;
+    if (!origin || origin !== expectedOrigin) {
+      return res.status(403).send("Cross-site request blocked");
+    }
+  }
+  next();
+});
 app.use(express.static(path.join(__dirname, "../public")));
-app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
+app.use(express.json({ limit: "32kb" }));
+app.use(express.urlencoded({ extended: false, limit: "32kb" }));
 app.use(sessionMiddleware);
 app.use(webRoutes);
 app.use(apiRoutes);
+app.use((err, req, res, next) => {
+  console.error("request failed", err.message);
+  res.status(500).send("Internal server error");
+});
 
 app.listen(PORT, () => {
   console.log(`${APP_NAME} listening on port ${PORT}`);

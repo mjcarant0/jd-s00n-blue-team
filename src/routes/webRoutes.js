@@ -160,10 +160,10 @@ router.post("/login", (req, res) => {
   sess.cart = oldCart;
   sessionLib.setSessionCookie(res, sid);
   const next = (req.body.next || "/").toString();
-  res.redirect(next.startsWith("/") ? next : "/");
+  res.redirect(/^\/(?![\\/])/.test(next) ? next : "/");
 });
 
-router.get("/logout", (req, res) => {
+router.post("/logout", (req, res) => {
   if (req.sessionId) sessionLib.destroySession(req.sessionId);
   sessionLib.clearSessionCookie(res);
   res.redirect("/");
@@ -378,14 +378,7 @@ router.get("/staff/admin", requireStaff, (req, res) => {
       <button class="btn" type="button" id="run">Query API</button>
     </div>
     <div class="card" id="out" style="display:none;"><pre id="outtext"></pre></div>
-    <script>
-      document.getElementById("run").onclick = async function () {
-        const token = document.getElementById("token").value;
-        const res = await fetch("/api/admin/secret", { headers: { Authorization: "Bearer " + token } });
-        document.getElementById("out").style.display = "block";
-        document.getElementById("outtext").textContent = await res.text();
-      };
-    </script>`,
+    <script src="/staff-admin.js" defer></script>`,
     req
   );
 });

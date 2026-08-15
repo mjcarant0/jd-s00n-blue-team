@@ -1,4 +1,6 @@
 const store = require("../store");
+const crypto = require("crypto");
+const { ADMIN_PASSWORD, SHOPPER_PASSWORD } = require("../config/appConfig");
 
 function getPublicProfile(id) {
   const user = store.findUserById(id);
@@ -17,11 +19,20 @@ function getFullProfile(id) {
   return store.findUserById(id);
 }
 
+function sanitizeProfile(user) {
+  if (!user) return null;
+  const { password, orderHistory = [], ...profile } = user;
+  return { ...profile, orderHistory: orderHistory.map(({ accessToken, ...order }) => order) };
+}
+
 function getProfileForApi(targetId, requestingUserId) {
   if (!requestingUserId) {
     return { error: "Authentication required", status: 401 };
   }
-  const profile = getFullProfile(targetId);
+  if (String(targetId) !== String(requestingUserId)) {
+    return { error: "Forbidden", status: 403 };
+  }
+  const profile = sanitizeProfile(getFullProfile(targetId));
   if (!profile) {
     return { error: "User not found", status: 404 };
   }
@@ -30,9 +41,13 @@ function getProfileForApi(targetId, requestingUserId) {
 
 function authenticate(username, password) {
   const user = store.findUserByUsername(username);
-  if (!user || user.password !== password) {
+  const expected = user?.role === "ADMINISTRATOR" ? ADMIN_PASSWORD : SHOPPER_PASSWORD;
+  if (!user || !expected || typeof password !== "string") {
     return null;
   }
+  const actualBuffer = Buffer.from(password);
+  const expectedBuffer = Buffer.from(expected);
+  if (actualBuffer.length !== expectedBuffer.length || !crypto.timingSafeEqual(actualBuffer, expectedBuffer)) return null;
   return user;
 }
 

@@ -2,7 +2,6 @@
   {
     "id": 1,
     "username": "alice.admin",
-    "password": "admin2024",
     "fullName": "Alice Admin",
     "email": "alice@acmeshop.internal",
     "role": "ADMINISTRATOR",
@@ -32,7 +31,6 @@
   {
     "id": 2,
     "username": "bob.shopper",
-    "password": "shopper123",
     "fullName": "Bob Shopper",
     "email": "bob@example.com",
     "role": "CUSTOMER",

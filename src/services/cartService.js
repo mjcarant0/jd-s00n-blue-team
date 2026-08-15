@@ -9,9 +9,13 @@ function addItem(session, productId, qty) {
   if (!session) return { error: "No session" };
   const product = store.findProduct(productId);
   if (!product) return { error: "Product not found" };
-  const quantity = Math.max(1, Number(qty) || 1);
+  const quantity = Number(qty);
+  if (!Number.isSafeInteger(quantity) || quantity < 1 || quantity > 20 || quantity > product.stock) {
+    return { error: "Quantity must be a whole number between 1 and available stock" };
+  }
   const existing = session.cart.find((l) => l.productId === product.id);
   if (existing) {
+    if (existing.qty + quantity > 20 || existing.qty + quantity > product.stock) return { error: "Quantity exceeds available stock" };
     existing.qty += quantity;
   } else {
     session.cart.push({
@@ -29,6 +33,7 @@ function updateQty(session, productId, qty) {
   const line = session.cart.find((l) => l.productId === Number(productId));
   if (!line) return { error: "Item not in cart" };
   const quantity = Number(qty);
+  if (!Number.isSafeInteger(quantity) || quantity < 0 || quantity > 20) return { error: "Invalid quantity" };
   if (quantity <= 0) {
     session.cart = session.cart.filter((l) => l.productId !== Number(productId));
   } else {
