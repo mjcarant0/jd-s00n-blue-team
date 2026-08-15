@@ -26,7 +26,7 @@ function layout(title, content, opts = {}) {
       ? `<a href="/staff">Staff</a>`
       : "";
   const authLinks = user
-    ? `<a href="/account">Account</a><a href="/logout">Logout</a>${staffLink}`
+    ? `<a href="/account">Account</a><form method="POST" action="/logout" style="display:inline"><button type="submit" class="link-button">Logout</button></form>${staffLink}`
     : `<a href="/login">Sign in</a>`;
 
   return `<!DOCTYPE html>
