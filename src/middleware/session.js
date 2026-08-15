@@ -3,6 +3,10 @@ const crypto = require("crypto");
 const sessions = new Map();
 const SESSION_TTL_MS = 8 * 60 * 60 * 1000;
 const MAX_SESSIONS = 5000;
+setInterval(() => {
+  const now = Date.now();
+  for (const [id, session] of sessions) if (session.expiresAt <= now) sessions.delete(id);
+}, 60_000).unref();
 function createSession(userId) {
   if (sessions.size >= MAX_SESSIONS) {
     const oldest = sessions.keys().next().value;

@@ -21,8 +21,8 @@ async function fetchRemote(url) {
   }
   try {
     const parsed = new URL(target);
-    if (parsed.protocol !== "https:" || !["supplier.example.com", "assets.example.com"].includes(parsed.hostname)) {
-      return { ok: false, status: 400, body: "Only HTTPS supplier URLs on *.example.com are allowed" };
+    if (parsed.protocol !== "https:" || parsed.username || parsed.password || parsed.port) {
+      return { ok: false, status: 400, body: "Only standard HTTPS URLs are allowed" };
     }
     const records = await dns.lookup(parsed.hostname, { all: true, verbatim: true });
     if (!records.length || records.some((record) => isBlockedIp(record.address))) {

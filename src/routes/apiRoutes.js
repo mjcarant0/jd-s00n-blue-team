@@ -46,7 +46,7 @@ router.get("/api/products/search", (req, res) => {
   return res.json(products);
 });
 
-router.get("/api/files", requireLogin, (req, res) => {
+router.get("/api/files", requireStaff, (req, res) => {
   const result = documentService.readDocument(req.query.path);
   if (!result.success) {
     return res.status(404).type("text/plain").send("Document not found");
