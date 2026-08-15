@@ -14,7 +14,7 @@ function readDocument(inputPath) {
     const content = fs.readFileSync(resolvedPath, "utf8");
     return { success: true, filename: rawInput, content };
   } catch {
-    return { success: false, error: `Cannot read file: ${rawInput}` };
+    return { success: false, error: "Document not found" };
   }
 }
 

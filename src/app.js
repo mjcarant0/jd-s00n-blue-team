@@ -11,7 +11,7 @@ store.initStore();
 
 const app = express();
 if (!process.env.ADMIN_PASSWORD || !process.env.SHOPPER_PASSWORD) {
-  console.warn("Using GM_TOKEN as a temporary login credential; set separate ADMIN_PASSWORD and SHOPPER_PASSWORD secrets.");
+  console.warn("Login is disabled until separate ADMIN_PASSWORD and SHOPPER_PASSWORD secrets are configured.");
 }
 // Do not trust X-Forwarded-For from Internet clients: it would let attackers
 // choose their own rate-limit identity. Configure a verified reverse proxy
@@ -40,6 +40,10 @@ app.use((req, res, next) => {
   res.setHeader("X-Content-Type-Options", "nosniff");
   res.setHeader("X-Frame-Options", "SAMEORIGIN");
   res.setHeader("Referrer-Policy", "same-origin");
+  res.setHeader("Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=(), usb=()");
+  if (PUBLIC_ORIGIN.startsWith("https://")) {
+    res.setHeader("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
+  }
   res.setHeader("Content-Security-Policy", "default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; frame-src 'self'; base-uri 'self'; object-src 'none'");
   if (req.method === "POST" && req.path !== "/__gm/verify") {
     const origin = req.get("origin");
@@ -62,13 +66,8 @@ app.use(sessionMiddleware);
 app.use(webRoutes);
 app.use(apiRoutes);
 app.use((err, req, res, next) => {
-  console.error("request failed", err.message);
-  res.status(500).send("Internal server error");
-});
-
-app.use((err, req, res, next) => {
-  console.error("error:", err.message);
-  res.status(500).json({ error: "Internal Server Error" });
+  console.error(JSON.stringify({ event: "server_error", method: req.method, path: req.path, message: err.message }));
+  res.status(500).type("text/plain").send("Internal server error");
 });
 
 app.listen(PORT, () => {

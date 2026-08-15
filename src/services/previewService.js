@@ -10,8 +10,9 @@ function isBlockedIp(address) {
       (a === 192 && b === 168);
   }
   const normalized = address.toLowerCase();
+  if (normalized.startsWith("::ffff:")) return isBlockedIp(normalized.slice(7));
   return normalized === "::1" || normalized === "::" || normalized.startsWith("fe80:") ||
-    normalized.startsWith("fc") || normalized.startsWith("fd") || normalized.startsWith("::ffff:127.");
+    normalized.startsWith("fc") || normalized.startsWith("fd");
 }
 
 async function fetchRemote(url) {

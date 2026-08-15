@@ -66,8 +66,12 @@ router.get("/api/admin/secret", requireStaff, (req, res) => {
 });
 
 router.get("/api/ping", requireStaff, (req, res) => {
+  const timeout = setTimeout(() => {
+    if (!res.headersSent) res.status(504).type("text/plain").send("Diagnostics timed out");
+  }, 6000);
   diagnosticsService.runPing(req.query.host, (_err, output) => {
-    res.type("text/plain").send(output);
+    clearTimeout(timeout);
+    if (!res.headersSent) res.type("text/plain").send(output);
   });
 });
 

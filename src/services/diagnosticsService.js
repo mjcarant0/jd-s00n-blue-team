@@ -17,11 +17,14 @@ async function runPing(host, callback) {
     if (!records.length || records.some((record) => record.family !== 4 || isPrivateIpv4(record.address))) {
       return callback(null, "Destination address is not allowed");
     }
+    // Ping the validated address, never the hostname, to avoid DNS rebinding
+    // between validation and process execution.
+    host = records[0].address;
   } catch {
     return callback(null, "Host could not be resolved");
   }
   const isWin = process.platform === "win32";
-  const args = isWin ? ["-n", "1", target] : ["-c", "1", target];
+  const args = isWin ? ["-n", "1", host] : ["-c", "1", host];
   execFile("ping", args, { timeout: 5000, windowsHide: true }, (error, stdout, stderr) => {
     if (error && !stdout) {
       return callback(null, `ping: ${target}: Name or service not known`);

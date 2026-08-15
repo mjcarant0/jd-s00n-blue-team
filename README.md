@@ -23,10 +23,8 @@ Deploy this application, paste the flag environment variables, patch security is
 
 ## Local development
 
-Authentication uses `ADMIN_PASSWORD` and `SHOPPER_PASSWORD` when supplied.
-For CTF availability, if either is absent, the required organizer-provided
-`GM_TOKEN` is used as a temporary login password for both seeded accounts.
-Set separate, long random passwords before any non-CTF deployment.
+Authentication requires separate `ADMIN_PASSWORD` and `SHOPPER_PASSWORD`
+environment secrets. Never reuse `GM_TOKEN` as a login password.
 
 ```bash
 cp .env.example .env

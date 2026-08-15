@@ -43,11 +43,15 @@ function authenticate(username, password) {
   const user = store.findUserByUsername(username);
   const expected = user?.role === "ADMINISTRATOR" ? ADMIN_PASSWORD : SHOPPER_PASSWORD;
   if (!user || !expected || typeof password !== "string") {
+    console.warn(JSON.stringify({ event: "auth_fail", username: String(username || "").slice(0, 64) }));
     return null;
   }
   const actualBuffer = Buffer.from(password);
   const expectedBuffer = Buffer.from(expected);
-  if (actualBuffer.length !== expectedBuffer.length || !crypto.timingSafeEqual(actualBuffer, expectedBuffer)) return null;
+  if (actualBuffer.length !== expectedBuffer.length || !crypto.timingSafeEqual(actualBuffer, expectedBuffer)) {
+    console.warn(JSON.stringify({ event: "auth_fail", username: String(username || "").slice(0, 64) }));
+    return null;
+  }
   return user;
 }
 

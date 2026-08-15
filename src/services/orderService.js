@@ -9,6 +9,12 @@ function checkout(session, user) {
   if (cart.length === 0) {
     return { error: "Cart is empty", status: 400 };
   }
+  for (const line of cart) {
+    const product = store.findProduct(line.productId);
+    if (!product || !Number.isSafeInteger(line.qty) || line.qty < 1 || line.qty > product.stock) {
+      return { error: "Cart contents are no longer available", status: 400 };
+    }
+  }
   const total = cartService.cartTotal(cart);
   const orderId = `ORD-${Date.now().toString(36).toUpperCase()}`;
   const itemSummary = cart.map((l) => `${l.name} x${l.qty}`).join(", ");
