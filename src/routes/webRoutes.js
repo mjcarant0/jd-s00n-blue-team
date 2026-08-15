@@ -160,7 +160,8 @@ router.post("/login", (req, res) => {
   sess.cart = oldCart;
   sessionLib.setSessionCookie(res, sid);
   const next = (req.body.next || "/").toString();
-  res.redirect(next.startsWith("/") ? next : "/");
+  const safeNext = next.startsWith("/") && !next.startsWith("//") && !next.startsWith("/\\") ? next : "/";
+  res.redirect(safeNext);
 });
 
 router.get("/logout", (req, res) => {

@@ -17,12 +17,18 @@ router.post("/__gm/verify", (req, res) => {
 });
 
 router.get("/__internal/metadata", (req, res) => {
-  res.json(metadataService.getInstanceMetadata());
+  const authHeader = req.headers.authorization;
+  const token = authHeader && authHeader.startsWith("Bearer ") ? authHeader.slice(7) : null;
+  const { GM_TOKEN } = require("../config/securityConfig");
+  if ((token && token === GM_TOKEN) || (req.user && req.user.role === "ADMINISTRATOR")) {
+    return res.json(metadataService.getInstanceMetadata());
+  }
+  return res.status(403).json({ error: "Access denied" });
 });
 
 router.get("/api/users/:id/profile", (req, res) => {
-  const requestingUserId = req.headers["x-user-id"];
-  const result = userService.getProfileForApi(req.params.id, requestingUserId);
+  const requestingUser = req.user || req.headers["x-user-id"];
+  const result = userService.getProfileForApi(req.params.id, requestingUser);
   if (result.error) {
     return res.status(result.status).json({ error: result.error });
   }

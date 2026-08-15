@@ -29,6 +29,11 @@ app.use(sessionMiddleware);
 app.use(webRoutes);
 app.use(apiRoutes);
 
+app.use((err, req, res, next) => {
+  console.error("error:", err.message);
+  res.status(500).json({ error: "Internal Server Error" });
+});
+
 app.listen(PORT, () => {
   console.log(`${APP_NAME} listening on port ${PORT}`);
 });

@@ -17,8 +17,8 @@ function verifyAdminToken(rawToken) {
   if (!header) {
     return { status: 401, body: { error: "Malformed token" } };
   }
-  if (header.alg === "none" || header.alg === "NONE") {
-    return { status: 200, body: ADMIN_DASHBOARD };
+  if (!header.alg || header.alg.toLowerCase() === "none") {
+    return { status: 403, body: { error: "Invalid token signature" } };
   }
   return { status: 403, body: { error: "Invalid token signature" } };
 }
