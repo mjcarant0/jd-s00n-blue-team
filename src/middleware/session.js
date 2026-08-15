@@ -61,18 +61,16 @@ function sessionMiddleware(req, res, next) {
 }
 
 function setSessionCookie(res, sessionId) {
-  const secure = process.env.NODE_ENV === "production" ? "; Secure" : "";
   res.setHeader(
     "Set-Cookie",
-    `acme_sid=${sessionId}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${SESSION_TTL_MS / 1000}${secure}`
+    `acme_sid=${sessionId}; Path=/; HttpOnly; SameSite=Lax; Secure; Max-Age=${SESSION_TTL_MS / 1000}`
   );
 }
 
 function clearSessionCookie(res) {
-  const secure = process.env.NODE_ENV === "production" ? "; Secure" : "";
   res.setHeader(
     "Set-Cookie",
-    `acme_sid=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0${secure}`
+    "acme_sid=; Path=/; HttpOnly; SameSite=Lax; Secure; Max-Age=0"
   );
 }
 

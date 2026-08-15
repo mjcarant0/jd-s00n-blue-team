@@ -24,13 +24,14 @@ setInterval(() => {
   for (const [key, value] of requests) if (value.started < cutoff) requests.delete(key);
 }, 60_000).unref();
 app.use((req, res, next) => {
+  if (req.path !== "/login" && req.path !== "/api/auth/login") return next();
   const key = `${req.socket.remoteAddress || "unknown"}:${req.path}`;
   const now = Date.now();
   const record = requests.get(key) || { count: 0, started: now };
   if (now - record.started > 60_000) Object.assign(record, { count: 0, started: now });
   record.count += 1;
   requests.set(key, record);
-  if (req.path !== "/__gm/verify" && (record.count > 120 || ((req.path === "/login" || req.path === "/api/auth/login") && record.count > 10))) {
+  if (record.count > 10) {
     console.warn(JSON.stringify({ event: "rate_limit", path: req.path, ip: req.socket.remoteAddress }));
     return res.status(429).send("Too many requests");
   }

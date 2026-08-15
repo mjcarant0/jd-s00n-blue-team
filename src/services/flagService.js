@@ -26,12 +26,19 @@ class FlagService {
     return crypto.createHash("sha256").update(value || "").digest("hex");
   }
 
+  tokensMatch(left, right) {
+    if (!left || !right) return false;
+    const leftBuffer = Buffer.from(left);
+    const rightBuffer = Buffer.from(right);
+    return leftBuffer.length === rightBuffer.length && crypto.timingSafeEqual(leftBuffer, rightBuffer);
+  }
+
   verifyFlagHash(authHeader, vulnId, submittedHash) {
     const token =
       authHeader && authHeader.startsWith("Bearer ")
         ? authHeader.slice(7)
         : null;
-    if (!token || token !== GM_TOKEN) {
+    if (!this.tokensMatch(token, GM_TOKEN)) {
       return { status: 401, data: { error: "Unauthorized request" } };
     }
     if (!vulnId || !submittedHash) {
