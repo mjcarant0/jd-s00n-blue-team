@@ -7,6 +7,7 @@ const { sessionMiddleware } = require("./middleware/session");
 const store = require("./store");
 const apiRoutes = require("./routes/apiRoutes");
 const webRoutes = require("./routes/webRoutes");
+const { securityHeaders } = require("./lib/security");
 
 (function plantSecretFile() {
   const secret = process.env.FLAG4;
@@ -22,9 +23,12 @@ const webRoutes = require("./routes/webRoutes");
 store.initStore();
 
 const app = express();
+app.disable("x-powered-by");
+app.set("trust proxy", 1); // Codespaces/HTTPS reverse proxy — needed for req.ip
+app.use(securityHeaders);
 app.use(express.static(path.join(__dirname, "../public")));
-app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
+app.use(express.json({ limit: "100kb" }));
+app.use(express.urlencoded({ extended: false, limit: "100kb" }));
 app.use(sessionMiddleware);
 app.use(webRoutes);
 app.use(apiRoutes);

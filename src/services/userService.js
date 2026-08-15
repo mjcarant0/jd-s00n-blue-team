@@ -1,4 +1,5 @@
 const store = require("../store");
+const { verifyPassword } = require("../lib/security");
 
 function getPublicProfile(id) {
   const user = store.findUserById(id);
@@ -17,20 +18,16 @@ function getFullProfile(id) {
   return store.findUserById(id);
 }
 
-function getProfileForApi(targetId, requestingUserId) {
-  if (!requestingUserId) {
-    return { error: "Authentication required", status: 401 };
-  }
-  const profile = getFullProfile(targetId);
-  if (!profile) {
-    return { error: "User not found", status: 404 };
-  }
-  return { profile, status: 200 };
-}
-
 function authenticate(username, password) {
   const user = store.findUserByUsername(username);
-  if (!user || user.password !== password) {
+  // Constant-time password verification against a stored scrypt hash.
+  // Always run a verify even when the user is missing to reduce user
+  // enumeration via timing.
+  const stored = user
+    ? user.passwordHash
+    : "scrypt$0000000000000000000000000000000000000000000000000000000000000000$0000000000000000000000000000000000000000000000000000000000000000";
+  const ok = verifyPassword(password, stored);
+  if (!user || !ok) {
     return null;
   }
   return user;
@@ -39,6 +36,5 @@ function authenticate(username, password) {
 module.exports = {
   getPublicProfile,
   getFullProfile,
-  getProfileForApi,
   authenticate,
 };

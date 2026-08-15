@@ -159,8 +159,11 @@ router.post("/login", (req, res) => {
   const sess = sessionLib.getSession(sid);
   sess.cart = oldCart;
   sessionLib.setSessionCookie(res, sid);
-  const next = (req.body.next || "/").toString();
-  res.redirect(next.startsWith("/") ? next : "/");
+  // Only allow same-site relative redirects. Reject absolute and
+  // protocol-relative ("//evil.com") targets to prevent open redirect.
+  const nextRaw = (req.body.next || "/").toString();
+  const safeNext = /^\/(?!\/)/.test(nextRaw) ? nextRaw : "/";
+  res.redirect(safeNext);
 });
 
 router.get("/logout", (req, res) => {

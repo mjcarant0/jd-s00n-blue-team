@@ -2,18 +2,9 @@ const store = require("../store");
 
 function searchProducts(rawInput) {
   const input = (rawInput || "").toString();
-  const unionMatch = input.match(/UNION\s+SELECT.+secret_config/i);
-  if (unionMatch) {
-    return store.getSecretConfig().map((row) => ({
-      id: row.key,
-      name: row.value,
-      category: "CONFIG",
-      price: 0,
-      stock: 0,
-      tag: "ROW",
-      description: "",
-    }));
-  }
+  // Catalog search is an in-memory filter over the product list only. There is
+  // no database and no query interpreter here — the search term is always
+  // treated as a literal substring, never as an expression.
   const catalog = store.listProducts();
   if (input.trim()) {
     const q = input.toLowerCase();

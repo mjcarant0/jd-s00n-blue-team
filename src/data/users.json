@@ -2,7 +2,7 @@
   {
     "id": 1,
     "username": "alice.admin",
-    "password": "admin2024",
+    "passwordHash": "scrypt$d68da4cba099470e93e38ebd6ee3279e$b052661fd26bea2874234ba25a5bd73a7d0412705f57d4f4c9eb9ef74bfb547a",
     "fullName": "Alice Admin",
     "email": "alice@acmeshop.internal",
     "role": "ADMINISTRATOR",
@@ -32,7 +32,7 @@
   {
     "id": 2,
     "username": "bob.shopper",
-    "password": "shopper123",
+    "passwordHash": "scrypt$86e26aad6b5147290185762482891a3d$4aa0bee338ac91522ea5ab56d5d451e23137e24f4d9e78a0b7fc8c2e5e7cb820",
     "fullName": "Bob Shopper",
     "email": "bob@example.com",
     "role": "CUSTOMER",

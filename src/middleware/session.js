@@ -48,14 +48,14 @@ function sessionMiddleware(req, res, next) {
 function setSessionCookie(res, sessionId) {
   res.setHeader(
     "Set-Cookie",
-    `acme_sid=${sessionId}; Path=/; HttpOnly; SameSite=Lax`
+    `acme_sid=${sessionId}; Path=/; HttpOnly; Secure; SameSite=Strict`
   );
 }
 
 function clearSessionCookie(res) {
   res.setHeader(
     "Set-Cookie",
-    "acme_sid=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0"
+    "acme_sid=; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=0"
   );
 }
 
