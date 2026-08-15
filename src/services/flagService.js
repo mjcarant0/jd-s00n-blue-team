@@ -1,6 +1,12 @@
-require("dotenv").config();
 const crypto = require("crypto");
 const { GM_TOKEN } = require("../config/securityConfig");
+
+function safeEqual(a, b) {
+  const ba = Buffer.from(String(a ?? ""));
+  const bb = Buffer.from(String(b ?? ""));
+  if (ba.length !== bb.length) return false;
+  return crypto.timingSafeEqual(ba, bb);
+}
 
 const SLOTS = ["FLAG1", "FLAG2", "FLAG3", "FLAG4", "FLAG5", "FLAG6"];
 
@@ -31,7 +37,7 @@ class FlagService {
       authHeader && authHeader.startsWith("Bearer ")
         ? authHeader.slice(7)
         : null;
-    if (!token || token !== GM_TOKEN) {
+    if (!token || !safeEqual(token, GM_TOKEN)) {
       return { status: 401, data: { error: "Unauthorized request" } };
     }
     if (!vulnId || !submittedHash) {
@@ -43,7 +49,7 @@ class FlagService {
       return { status: 200, data: { match: false } };
     }
     const expected = this.sha256(currentFlag);
-    return { status: 200, data: { match: expected === submittedHash } };
+    return { status: 200, data: { match: safeEqual(expected, submittedHash) } };
   }
 }
 

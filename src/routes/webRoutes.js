@@ -8,6 +8,8 @@ const previewService = require("../services/previewService");
 const diagnosticsService = require("../services/diagnosticsService");
 const adminService = require("../services/adminService");
 const sessionLib = require("../middleware/session");
+const { requireLogin, requireStaff } = sessionLib;
+const { rateLimit } = require("../middleware/rateLimit");
 const { esc, money, layout, productArtClass } = require("../views/render");
 
 const router = express.Router();
@@ -20,25 +22,6 @@ function page(res, title, html, req) {
       cartCount: cartService.cartCount(cart),
     })
   );
-}
-
-function requireLogin(req, res, next) {
-  if (!req.user) {
-    return res.redirect("/login?next=" + encodeURIComponent(req.originalUrl));
-  }
-  next();
-}
-
-function requireStaff(req, res, next) {
-  if (!req.user || req.user.role !== "ADMINISTRATOR") {
-    return res.status(403).send(
-      layout("Forbidden", `<div class="alert alert-error">Staff access only.</div>`, {
-        user: req.user,
-        cartCount: 0,
-      })
-    );
-  }
-  next();
 }
 
 router.get("/", (req, res) => {
@@ -58,7 +41,7 @@ router.get("/", (req, res) => {
         </div>
         <h3>${esc(p.name)}</h3>
         <p>${esc(p.description)}</p>
-        <a class="btn btn-secondary btn-block" href="/products/${p.id}">View product</a>
+        <a class="btn btn-secondary btn-block" href="/products/${esc(p.id)}">View product</a>
       </div>
     </article>`
     )
@@ -105,7 +88,7 @@ router.get("/products/:id", (req, res) => {
         <p style="color:var(--muted);margin-bottom:1rem;">${esc(product.description)}</p>
         <p class="price" style="margin-bottom:1.25rem;">${money(product.price)} · ${product.stock} in stock</p>
         <form method="POST" action="/cart/add" class="split">
-          <input type="hidden" name="productId" value="${product.id}" />
+          <input type="hidden" name="productId" value="${esc(product.id)}" />
           <div class="form-row" style="margin:0;width:5rem;">
             <label for="qty">Qty</label>
             <input class="input" id="qty" name="qty" type="number" min="1" value="1" />
@@ -148,7 +131,7 @@ router.get("/login", (req, res) => {
   );
 });
 
-router.post("/login", (req, res) => {
+router.post("/login", rateLimit(10), (req, res) => {
   const user = userService.authenticate(req.body.username, req.body.password);
   if (!user) {
     return res.redirect("/login?error=Invalid+credentials");
@@ -159,15 +142,18 @@ router.post("/login", (req, res) => {
   const sess = sessionLib.getSession(sid);
   sess.cart = oldCart;
   sessionLib.setSessionCookie(res, sid);
-  const next = (req.body.next || "/").toString();
-  res.redirect(next.startsWith("/") ? next : "/");
+  const rawNext = (req.body.next || "/").toString();
+  const safeNext = /^\/[A-Za-z0-9._\-\/]*$/.test(rawNext) && !rawNext.startsWith("//") ? rawNext : "/";
+  res.redirect(safeNext);
 });
 
-router.get("/logout", (req, res) => {
+router.post("/logout", (req, res) => {
   if (req.sessionId) sessionLib.destroySession(req.sessionId);
   sessionLib.clearSessionCookie(res);
   res.redirect("/");
 });
+
+router.get("/logout", (req, res) => res.redirect("/"));
 
 router.post("/cart/add", (req, res) => {
   if (!req.session) {
@@ -193,8 +179,8 @@ router.get("/cart", (req, res) => {
             <td>${esc(line.name)}</td>
             <td>
               <form method="POST" action="/cart/update" style="display:inline;">
-                <input type="hidden" name="productId" value="${line.productId}" />
-                <input class="input" style="width:4rem;display:inline;" name="qty" type="number" min="0" value="${line.qty}" />
+                <input type="hidden" name="productId" value="${esc(line.productId)}" />
+                <input class="input" style="width:4rem;display:inline;" name="qty" type="number" min="0" value="${esc(line.qty)}" />
                 <button class="btn btn-secondary" type="submit" style="padding:0.35rem 0.6rem;">Update</button>
               </form>
             </td>

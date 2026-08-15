@@ -7,8 +7,8 @@ function getInstanceMetadata() {
     availability_zone: "us-east-1a",
     iam_credentials: {
       access_key_id: "AKIAACMEEXAMPLE",
-      secret_access_key: "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY",
-      session_token: flagService.getSlot("FLAG2"),
+      secret_access_key: "[redacted]",
+      session_token: "[redacted]",
       expiration: "2026-12-31T23:59:59Z",
     },
     tags: { Name: "acme-shop-prod", Environment: "production" },

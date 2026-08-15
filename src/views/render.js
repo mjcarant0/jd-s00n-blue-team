@@ -3,7 +3,9 @@ function esc(value) {
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;")
+    .replace(/\//g, "&#x2F;");
 }
 
 function money(n) {
@@ -26,7 +28,7 @@ function layout(title, content, opts = {}) {
       ? `<a href="/staff">Staff</a>`
       : "";
   const authLinks = user
-    ? `<a href="/account">Account</a><a href="/logout">Logout</a>${staffLink}`
+    ? `<a href="/account">Account</a><form method="POST" action="/logout" style="display:inline;margin:0;"><button type="submit" class="nav-btn">Logout</button></form>${staffLink}`
     : `<a href="/login">Sign in</a>`;
 
   return `<!DOCTYPE html>

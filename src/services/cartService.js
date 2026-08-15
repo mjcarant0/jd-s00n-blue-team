@@ -1,5 +1,7 @@
 const store = require("../store");
 
+const MAX_QTY = 9999;
+
 function getCart(session) {
   if (!session) return [];
   return session.cart;
@@ -9,10 +11,13 @@ function addItem(session, productId, qty) {
   if (!session) return { error: "No session" };
   const product = store.findProduct(productId);
   if (!product) return { error: "Product not found" };
-  const quantity = Math.max(1, Number(qty) || 1);
+  let quantity = Number(qty);
+  if (!Number.isFinite(quantity) || quantity < 1) quantity = 1;
+  quantity = Math.min(Math.floor(quantity), Math.min(MAX_QTY, product.stock || MAX_QTY));
+  if (quantity < 1) return { error: "Out of stock" };
   const existing = session.cart.find((l) => l.productId === product.id);
   if (existing) {
-    existing.qty += quantity;
+    existing.qty = Math.min(existing.qty + quantity, Math.min(MAX_QTY, product.stock || MAX_QTY));
   } else {
     session.cart.push({
       productId: product.id,
@@ -29,11 +34,13 @@ function updateQty(session, productId, qty) {
   const line = session.cart.find((l) => l.productId === Number(productId));
   if (!line) return { error: "Item not in cart" };
   const quantity = Number(qty);
-  if (quantity <= 0) {
+  if (!Number.isFinite(quantity) || quantity <= 0) {
     session.cart = session.cart.filter((l) => l.productId !== Number(productId));
-  } else {
-    line.qty = quantity;
+    return { ok: true, cart: session.cart };
   }
+  const product = store.findProduct(productId);
+  const cap = product ? Math.min(MAX_QTY, product.stock || MAX_QTY) : MAX_QTY;
+  line.qty = Math.min(Math.floor(quantity), cap);
   return { ok: true, cart: session.cart };
 }
 

@@ -1,4 +1,5 @@
 const store = require("../store");
+const CryptoUtil = require("../lib/cryptoUtil");
 
 function getPublicProfile(id) {
   const user = store.findUserById(id);
@@ -13,32 +14,43 @@ function getPublicProfile(id) {
   };
 }
 
-function getFullProfile(id) {
-  return store.findUserById(id);
+function getAccountProfile(id) {
+  const user = store.findUserById(id);
+  if (!user) return null;
+  const { passwordHash, ...safe } = user;
+  if (Array.isArray(safe.orderHistory)) {
+    safe.orderHistory = safe.orderHistory.map((o) => {
+      const { accessToken, ...rest } = o;
+      return rest;
+    });
+  }
+  return safe;
 }
 
-function getProfileForApi(targetId, requestingUserId) {
-  if (!requestingUserId) {
-    return { error: "Authentication required", status: 401 };
+function getProfileForApi(targetId, requestingUser) {
+  if (
+    !requestingUser ||
+    String(requestingUser.id) !== String(targetId)
+  ) {
+    return { error: "Forbidden", status: 403 };
   }
-  const profile = getFullProfile(targetId);
-  if (!profile) {
+  if (!store.findUserById(targetId)) {
     return { error: "User not found", status: 404 };
   }
-  return { profile, status: 200 };
+  return { profile: getPublicProfile(targetId), status: 200 };
 }
 
 function authenticate(username, password) {
   const user = store.findUserByUsername(username);
-  if (!user || user.password !== password) {
-    return null;
-  }
+  if (!user || !user.passwordHash) return null;
+  if (!CryptoUtil.verifyScryptPassword(password, user.passwordHash)) return null;
   return user;
 }
 
 module.exports = {
   getPublicProfile,
-  getFullProfile,
+  getAccountProfile,
+  getFullProfile: getAccountProfile,
   getProfileForApi,
   authenticate,
 };
