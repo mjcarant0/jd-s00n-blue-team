@@ -10,6 +10,9 @@ const webRoutes = require("./routes/webRoutes");
 store.initStore();
 
 const app = express();
+if (!process.env.ADMIN_PASSWORD || !process.env.SHOPPER_PASSWORD) {
+  console.warn("Using GM_TOKEN as a temporary login credential; set separate ADMIN_PASSWORD and SHOPPER_PASSWORD secrets.");
+}
 // Do not trust X-Forwarded-For from Internet clients: it would let attackers
 // choose their own rate-limit identity. Configure a verified reverse proxy
 // outside this process if real client-IP limits are required.
