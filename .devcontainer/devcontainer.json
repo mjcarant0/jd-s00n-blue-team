@@ -10,5 +10,5 @@
     }
   },
   "postCreateCommand": "npm install",
-  "postStartCommand": "npm start"
+  "postStartCommand": "npm run dev"
 }
