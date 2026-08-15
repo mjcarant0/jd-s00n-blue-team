@@ -54,6 +54,7 @@ function authenticate(username, password) {
 module.exports = {
   getPublicProfile,
   getFullProfile,
+  sanitizeProfile,
   getProfileForApi,
   authenticate,
 };

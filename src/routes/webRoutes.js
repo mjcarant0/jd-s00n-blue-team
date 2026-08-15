@@ -236,7 +236,7 @@ router.post("/checkout", requireLogin, (req, res) => {
 });
 
 router.get("/account", requireLogin, (req, res) => {
-  const profile = userService.getFullProfile(req.user.id);
+  const profile = userService.sanitizeProfile(userService.getFullProfile(req.user.id));
   const orders = (profile.orderHistory || [])
     .map(
       (o) => `
